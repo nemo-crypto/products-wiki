@@ -167,6 +167,27 @@ def check_examples():
     total = 4 * 98 + 2 * 99
     net = 1100 - total * d("1.001")
     check(net == 99 + d("10.01") + d("400.4") and str(net.normalize()) in text, guide, "撤单后余额不符")
+    # 每行依次校验累计量、冻结、实际支出和可用余额，包含撤单与重放。
+    def scenario_rows(heading, count):
+        section = guide.read_text().partition("### " + heading)[2].split("\n## ")[0]
+        rows = [[v.strip() for v in line.split("|")[1:-1]]
+                for line in section.splitlines() if line.startswith("| ")][1:]
+        check(len(rows) == count, guide, heading + " 事件行数错误")
+        return rows
+
+    fills = [(0, 0), (4, 392), (4, 392), (6, 590), (6, 590), (6, 590)]
+    for i, (row, (qty, cost)) in enumerate(zip(scenario_rows("撤单先到", 6), fills)):
+        spent = cost * d("1.001")
+        frozen = (10 - qty) * d("100.1") if i < 4 else d(0)
+        expected = [qty, 1100 - frozen - spent, frozen, spent]
+        check([d(v) for v in row[1:5]] == expected, guide, row[0] + " 资金或成交量不符")
+
+    balances = [500, 600, 600, d("599.5")]
+    for row, balance in zip(scenario_rows("同一笔多仓", 4), balances):
+        equity = balance + d("0.1") * (46000 - 50000)
+        trigger = (50000 - balance / d("0.1")) / d("0.995")
+        expected = [balance, equity, equity - 23, round(trigger, 2)]
+        check([d(v.replace(",", "")) for v in row[1:]] == expected, guide, row[0] + " 逐仓复算不符")
     for margin, sign in [(500, 1), (500, -1), (600, 1), (d("599.5"), 1)]:
         price = (50000 - sign * margin / d(".1")) / (1 - sign * d(".005"))
         check(str(round(price, 2)) in text, guide, f"逐仓边界缺失 {price}")
