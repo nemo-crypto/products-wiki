@@ -1,0 +1,188 @@
+"""运行 python3 scripts/check_wiki.py。只读检查，不访问外网。"""
+import re
+from decimal import Decimal
+from pathlib import Path
+from urllib.parse import unquote
+
+ROOT = Path(__file__).resolve().parents[1]
+CEX = ROOT / "cex"
+LINK = re.compile(r"\]\(([^)]+)\)")
+CHART = re.compile(r"```mermaid\n(.*?)\n```", re.S)
+ERRORS = []
+
+
+def check(ok, path, message):
+    if not ok:
+        ERRORS.append(f"{path.relative_to(ROOT)}: {message}")
+
+
+def reachable(start, graph):
+    seen, pending = set(), [start]
+    while pending:
+        node = pending.pop()
+        if node not in seen:
+            seen.add(node)
+            pending.extend(graph.get(node, set()) - seen)
+    return seen
+
+
+def check_flow(path, chart):
+    # 仓库流程图采用单行单边的 Mermaid flowchart，完整语法另用 Mermaid 验证。
+    if not chart.startswith("flowchart "):
+        return
+    ids = set(re.findall(r"^\s*(\w+)\s*(?=\[|\{|\()", chart, re.M))
+    graph = {}
+    for line in chart.splitlines():
+        if "-->" not in line:
+            continue
+        edge = re.match(r"\s*(\w+).*?-->\s*(?:\|[^|]*\|\s*)?(\w+)", line)
+        if not edge:
+            check(False, path, "无法识别的流程边 " + line)
+            continue
+        a, b = edge.groups()
+        ids.update((a, b))
+        graph.setdefault(a, set()).add(b)
+    starts = ids - {t for targets in graph.values() for t in targets}
+    check(len(starts) == 1, path, "流程应有一个入口")
+    if not starts:
+        return
+    check(reachable(next(iter(starts)), graph) == ids, path, "存在不可达步骤")
+    terminals = ids - set(graph)
+    for node in sorted(ids):
+        check(reachable(node, graph) & terminals, path, f"{node} 无法到达终态")
+
+
+def inspect(paths):
+    graph, sources, charts = {}, set(), 0
+    for path in sorted(paths):
+        text = path.read_text(encoding="utf-8")
+        check(len(re.findall("^# ", text, re.M)) == 1, path, "一级标题数量异常")
+        check(not re.search(r"^(<<<<<<< |=======|>>>>>>> )", text, re.M), path, "存在合并冲突")
+        columns = None
+        for number, line in enumerate(text.splitlines(), 1):
+            if not line.startswith("|"):
+                columns = None
+                continue
+            width = len(re.findall(r"(?<!\\)\|", line))
+            check(columns in (None, width), path, f"第 {number} 行表格列数不一致")
+            columns = width
+        graph[path] = set()
+        for target in LINK.findall(text):
+            if target.startswith(("https://", "http://")):
+                sources.add(target)
+                continue
+            name = unquote(target.split("#", 1)[0])
+            if not name:
+                continue
+            dest = (path.parent / name).resolve()
+            check(dest in paths or (ROOT in dest.parents and dest.is_file()), path, "失效链接 " + target)
+            if dest in paths:
+                graph[path].add(dest)
+        blocks = CHART.findall(text)
+        check(len(blocks) == text.count("```mermaid"), path, "流程图没有闭合")
+        for block in blocks:
+            check_flow(path, block)
+        charts += len(blocks)
+    return graph, sources, charts
+
+
+def check_requirement(path, content, seen):
+    records = re.findall(r"^\*\*(CEX-\d{2}-\d{2}-\d{2})\*\* · (详细评审稿|流程评审稿) · ", content, re.M)
+    if len(records) != 1:
+        check(False, path, "需求编号或评审阶段缺失或重复")
+        return
+    rid, stage = records[0]
+    check(rid not in seen, path, "重复需求编号 " + rid)
+    seen.add(rid)
+    cases = re.findall(r"^\| (AC-\d+) \|", content, re.M)
+    check("AC-01" in cases and len(cases) == len(set(cases)) and "AC-00" not in cases,
+          path, "缺少验收用例或用例编号重复")
+    check(content.count("**边界回归 AC-00**") == 1, path, "缺少独立边界回归")
+    sections = ["## 分支验收"] if stage == "流程评审稿" else [
+        "## 需求目标与边界", "## 字段与校验", "## 状态流转与业务影响", "## 验收场景"]
+    for title in sections + ["**待产品确认**"]:
+        check(title in content, path, "缺少 " + title)
+    index = (path.parent / "README.md").read_text()
+    rows = [line for line in index.splitlines() if line.startswith(f"| [{rid}](")]
+    name = path.name.replace(" ", "%20")
+    check(len(rows) == 1 and f"]({name})" in rows[0] and
+          rows[0].endswith(f"| {stage} | {len(cases) + 1} |"), path, "需求索引或用例数不一致")
+
+
+def check_structure(graph):
+    tree, overview = CEX / "业务树.md", CEX / "产品对照/README.md"
+    seen = reachable(ROOT / "README.md", graph)
+    for path in sorted(set(graph) - seen):
+        check(False, path, "从首页不可达")
+    groups = sorted(CEX.glob("[0-9]*/*/README.md"))
+    topics = sorted(CEX.glob("[0-9]*/*/[0-9]*.md"))
+    for module in sorted(CEX.glob("[0-9]*/README.md")):
+        content = module.read_text()
+        check(CHART.search(content), module, "缺少模块主流程图")
+        check("## 角色权限与数据范围" in content, module, "缺少模块权限表")
+    scenarios = CEX / "场景导航.md"
+    for section in scenarios.read_text().split("\n## ")[1:]:
+        title = section.splitlines()[0]
+        check(CHART.search(section), scenarios, title + " 缺少排查流程图")
+        check("**责任与交接**" in section, scenarios, title + " 缺少责任交接说明")
+    rules, cases = {}, {}
+    for group in groups:
+        check(group in graph[overview], group, "缺少对照索引记录")
+        check(group in graph[tree], group, "未收录至业务树")
+        check(CHART.search(group.read_text()), group, "缺少流程图")
+        check("## 角色与职责" in group.read_text(), group, "缺少子模块角色说明")
+    requirements = set()
+    introductions = {}
+    for path in topics:
+        content = path.read_text()
+        check(CHART.search(content), path, "主题缺少业务流程图")
+        check_requirement(path, content, requirements)
+        intro = re.search(r"^# [^\n]+\n\n([^\n]+)", content, re.M)
+        if not intro or intro[1].startswith(("#", "**", "[")):
+            check(False, path, "缺少独立业务介绍")
+        else:
+            first = intro[1].strip()
+            check(first not in introductions, path, "业务介绍重复 " + introductions.get(first, ""))
+            introductions[first] = path.name
+        check(re.search(r"^## (角色与职责|谁参与审核|角色与操作权限)$", content, re.M),
+              path, "缺少角色说明")
+        for index in [path.parent / "README.md", path.parents[1] / "README.md", tree]:
+            check(path in graph[index], path, "目录未收录 " + str(index.relative_to(ROOT)))
+        for key, table in [("执行规则", rules), ("验收用例", cases)]:
+            match = re.search(r"\*\*" + key + r"\*\*\s*([^\n]+)", path.read_text())
+            check(match, path, "缺少" + key)
+            if match:
+                line = match[1].strip()
+                check(line not in table, path, key + "重复 " + str(table.get(line, "")))
+                table[line] = path.name
+    for index in [ROOT / "README.md", CEX / "README.md"]:
+        check(f"{len(topics)} 个" in index.read_text(), index, "主题统计未更新")
+    return len(groups), len(topics)
+
+
+def check_examples():
+    guide = CEX / "计算口径与复算.md"
+    text = guide.read_text().replace(",", "")
+    d = Decimal
+    total = 4 * 98 + 2 * 99
+    net = 1100 - total * d("1.001")
+    check(net == 99 + d("10.01") + d("400.4") and str(net.normalize()) in text, guide, "撤单后余额不符")
+    for margin, sign in [(500, 1), (500, -1), (600, 1), (d("599.5"), 1)]:
+        price = (50000 - sign * margin / d(".1")) / (1 - sign * d(".005"))
+        check(str(round(price, 2)) in text, guide, f"逐仓边界缺失 {price}")
+    shares = [d(".40"), d(".25"), d(".10"), d(0)]
+    net_ratio = sum(a-b for a, b in zip(shares, shares[1:]))
+    check(str((8 * net_ratio).normalize()) in text and 10 * net_ratio == 4, guide, "返佣净额异常")
+
+
+if __name__ == "__main__":
+    paths = {p for p in ROOT.rglob("*.md") if not any(
+        part.startswith(".") or part == "node_modules" for part in p.relative_to(ROOT).parts
+    )}
+    graph, urls, charts = inspect(paths)
+    groups, topics = check_structure(graph)
+    check_examples()
+    if ERRORS:
+        raise SystemExit("\n".join(ERRORS))
+    print(f"通过，{len(paths)} 份文档，{groups} 个子模块，{topics} 个主题，"
+          f"{charts} 个图块，{sum(map(len, graph.values()))} 条内部引用，{len(urls)} 个外部网址。")

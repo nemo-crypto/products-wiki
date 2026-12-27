@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Product Wiki · 产品知识库</title>
+<link rel="stylesheet" href="style.css">
+<body>
+<aside>
+<a class="brand" href="#"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#9d94ff" d="M1 10 18 1 35 10 18 19Z"/><path fill="#7467ff" d="M1 14 18 23 35 14V20L18 29 1 20Z"/><path fill="#5042db" d="M1 24 18 33 35 24V28L18 37 1 28Z"/></svg>Product Wiki</a>
+<button id="search">搜索文档 <kbd>⌘ K</kbd></button>
+<nav aria-label="业务目录"></nav>
+</aside>
+<div id="shade"></div>
+<main>
+<header><button id="toggle" aria-label="切换目录"></button><div id="crumb"></div><button id="find" aria-label="搜索"></button><button id="share" aria-label="复制链接"></button><button id="theme" aria-label="切换主题"></button></header>
+<div id="view"></div>
+</main>
+<dialog id="lookup"><form method="dialog"><input placeholder="搜索文档标题、模块或需求编号" aria-label="搜索文档" autocomplete="off"><button aria-label="关闭"></button></form><section></section></dialog>
+<dialog id="chart" aria-label="流程图查看器">
+<div class="tools">
+<button aria-label="关闭流程图" id="closeChart"></button>
+<button aria-label="缩小" id="less">−</button>
+<output id="percent"></output>
+<button aria-label="放大" id="more">＋</button>
+<button id="fit">适应宽度</button>
+<button id="actual">原尺寸</button>
+</div><section tabindex="0" aria-label="滚动查看完整流程"></section></dialog>
+<div id="toast" role="status"></div>
+<script defer src="data.js"></script>
+<script defer src="app.js"></script>
+</body></html>

@@ -1,3 +1,9 @@
+# Products Wiki
+
+**[打开产品知识库](https://nemo-crypto.github.io/products-wiki/)** · [Markdown 目录](wiki/README.md) · [构建与发布](wiki/site/DEPLOY.txt)
+
+产品文档和阅读器在 `wiki/`，GitHub Pages 仅发布知识库。行情工作台保留在根目录，沿用原有部署方式。
+
 # Signal Atlas
 
 **[在线体验 · 打开 Signal Atlas 行情工作台](https://signal-atlas-nemo.vercel.app/)**

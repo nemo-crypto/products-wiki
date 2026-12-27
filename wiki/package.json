@@ -1,0 +1,1 @@
+{"name":"product-wiki","private":true,"type":"module","scripts":{"build":"node site/build.js"},"dependencies":{"lucide-static":"^1.96.0","marked":"^18.4.4","mermaid":"^11.17.2","sanitize-html":"^2.19.0"}}
