@@ -8,17 +8,17 @@ const symbols='user-round shield-check scan-face wallet coins banknote chart-can
 const link=k=>'#'+encodeURIComponent(k)
 const folder=k=>k.slice(0,k.lastIndexOf('/')+1)
 const row=(k,label,sym)=>'<a href="'+link(k)+'">'+(sym?icon(sym):'')+esc(label??docs[k].title)+'</a>'
-const shortcuts=[['cex/业务树.md','业务全景','list-tree'],['cex/场景导航.md','场景导航','route'],['cex/产品对照/README.md','产品对照','layers'],['cex/计算口径与复算.md','计算口径','calculator']]
+const shortcuts=[['cex/后端实现.md','后端实现','workflow'],['cex/业务树.md','业务全景','list-tree'],['cex/场景导航.md','场景导航','route'],['cex/产品对照/README.md','产品对照','layers'],['cex/计算口径与复算.md','计算口径','calculator']]
 const groups=m=>keys.filter(k=>k.startsWith(folder(m))&&k!==m&&k.endsWith('/README.md'))
 function branch(k,children,symbol){
   return '<details><summary>'+(symbol?icon(symbol):'')+esc(docs[k].title)+icon('chevron-right')+'</summary><div>'+row(k,'概览')+children+'</div></details>'
 }
 nav.innerHTML=row('','知识库首页','house')+'<h4>快捷访问</h4>'+shortcuts.map(a=>row(...a)).join('')+
- '<h4>业务模块 <span>'+modules.length+'</span></h4>'+modules.map((m,i)=>branch(m,groups(m).map(g=>branch(g,keys.filter(k=>k!==g&&folder(k)===folder(g)).map(k=>row(k)).join(''))).join(''),symbols[i])).join('')+
+ '<h4>业务模块 <span>'+modules.length+'</span></h4>'+modules.map((m,i)=>branch(m,row(folder(m)+'后端实现.md','后端实现','workflow')+groups(m).map(g=>branch(g,keys.filter(k=>k!==g&&folder(k)===folder(g)).map(k=>row(k)).join(''))).join(''),symbols[i])).join('')+
  '<h4>更多资料</h4>'+keys.filter(k=>!/^cex\/\d/.test(k)&&!shortcuts.some(a=>a[0]===k)).map(k=>row(k,undefined,'file-text')).join('')
 function home(){
  const topics=keys.filter(k=>docs[k].id && !k.endsWith('/README.md'))
- return '<div class="hero"><small><i></i> CEX &nbsp; / &nbsp; PRODUCT WIKI</small><h1>交易所产品知识库</h1><p>从业务架构到产品需求，查阅规则、流程与验收场景。</p><div class="stats">'+
+ return '<div class="hero"><small><i></i> CEX &nbsp; / &nbsp; PRODUCT WIKI</small><h1>交易所产品知识库</h1><p>从产品需求到后端实现，查阅业务规则、处理流程与验收场景。</p><div class="stats">'+
  [[modules.length,'业务模块'],[modules.flatMap(groups).length,'子模块'],[topics.length,'业务主题']].map(([n,t])=>'<b>'+n+'<span>'+t+'</span></b>').join('')+'</div></div>'+
  '<div class="heading"><h2>业务模块</h2>'+row('cex/README.md','查看总览','arrow-up-right')+'</div><div class="cards">'+modules.map((m,i)=>{
  const children=groups(m)

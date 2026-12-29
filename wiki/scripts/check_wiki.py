@@ -117,6 +117,18 @@ def check_structure(graph):
     groups = sorted(CEX.glob("[0-9]*/*/README.md"))
     topics = sorted(CEX.glob("[0-9]*/*/[0-9]*.md"))
     for module in sorted(CEX.glob("[0-9]*/README.md")):
+        backend = module.with_name("后端实现.md")
+        check(backend in graph[module], module, "缺少后端文档入口")
+        check(backend in graph.get(CEX / "后端实现.md", set()), module, "后端索引遗漏模块")
+        if backend in graph:
+            guide = backend.read_text()
+            check(CHART.search(guide), backend, "缺少处理流程图")
+            for group in sorted(module.parent.glob("*/README.md")):
+                name = group.parent.name.split("-", 1)[1]
+                check(group in graph[backend], backend, "缺少业务链接 " + name)
+                check("../后端实现.md#" + name.lower() + ")" in group.read_text(), group, "缺少实现入口")
+                section = guide.partition("\n## " + name + "\n")[2].split("\n## ")[0]
+                check("**处理过程**" in section and "**异常与验收**" in section, backend, "缺少实现或验收 " + name)
         content = module.read_text()
         check(CHART.search(content), module, "缺少模块主流程图")
         check("## 角色权限与数据范围" in content, module, "缺少模块权限表")

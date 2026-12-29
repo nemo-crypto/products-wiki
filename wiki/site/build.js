@@ -20,7 +20,11 @@ for(const p of paths){
     allowedAttributes:{a:['href'],code:['class']},
     allowedSchemes:['https','http']
   })
-  docs[p]={title,id,html}
+  const group=p.match(/^cex\/\d[^/]+\/\d+-(.+?)\/\d[^/]+\.md$/)
+  if(group){
+    const entry='<p><a href="../后端实现.md#'+encodeURIComponent(group[1].toLowerCase())+'">查看本节后端实现</a></p>'
+    docs[p]={title,id,html:html.replace('</h1>','</h1>'+entry)}
+  }else docs[p]={title,id,html}
 }
 const icons={}
 for(const name of read('site/icons.txt').trim().split(/\s+/)){
