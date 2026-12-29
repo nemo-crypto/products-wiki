@@ -71,6 +71,7 @@ def inspect(paths):
             if target.startswith(("https://", "http://")):
                 sources.add(target)
                 continue
+            check(" " not in target, path, "链接中的空格应写成 %20 " + target)
             name = unquote(target.split("#", 1)[0])
             if not name:
                 continue
@@ -116,12 +117,27 @@ def check_structure(graph):
         check(False, path, "从首页不可达")
     groups = sorted(CEX.glob("[0-9]*/*/README.md"))
     topics = sorted(CEX.glob("[0-9]*/*/[0-9]*.md"))
+    handoffs = CEX / "跨步骤业务联调.md"
+    scenarios_seen = set()
+    for group in groups:
+        text = group.read_text()
+        section = text.partition("## 跨步骤联调\n")[2].split("\n## ")[0]
+        for stage in ("受理与取数", "关键判断", "结果核对", "异常处理"):
+            check(f"| {stage} |" in section, group, "缺少联调步骤 " + stage)
+        example = section.partition("**复测示例**")[2].split("\n")[0].strip()
+        check(example and example not in scenarios_seen, group, "缺少复测数据或场景重复")
+        scenarios_seen.add(example)
+        check(group in graph.get(handoffs, set()), group, "联调目录未收录")
     for module in sorted(CEX.glob("[0-9]*/README.md")):
         backend = module.with_name("后端实现.md")
         check(backend in graph[module], module, "缺少后端文档入口")
         check(backend in graph.get(CEX / "后端实现.md", set()), module, "后端索引遗漏模块")
         if backend in graph:
             guide = backend.read_text()
+            check(backend in graph.get(handoffs, set()), backend, "联调目录缺少时序入口")
+            seq = guide.partition("## 服务交互时序\n")[2].split("\n## ")[0]
+            check(any(chart.startswith("sequenceDiagram") for chart in CHART.findall(seq)),
+                  backend, "缺少服务交互时序图")
             check(CHART.search(guide), backend, "缺少处理流程图")
             for group in sorted(module.parent.glob("*/README.md")):
                 name = group.parent.name.split("-", 1)[1]
@@ -156,6 +172,7 @@ def check_structure(graph):
         check(len(steps) >= 3 and steps not in flows, path, "业务实现步骤不足或重复")
         flows.add(steps)
         check("**联调核对项**" in flow, path, "缺少联调依据")
+        check("](README.md#跨步骤联调)" in flow, path, "缺少子模块联调入口")
         group_name = path.parent.name.split("-", 1)[1].lower()
         check("../后端实现.md#" + group_name + ")" in flow, path, "缺少对应后端章节")
         backend = path.parents[1] / "后端实现.md"
