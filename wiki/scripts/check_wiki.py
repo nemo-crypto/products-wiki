@@ -143,12 +143,26 @@ def check_structure(graph):
         check(group in graph[tree], group, "未收录至业务树")
         check(CHART.search(group.read_text()), group, "缺少流程图")
         check("## 角色与职责" in group.read_text(), group, "缺少子模块角色说明")
+    backend_links = {p: set(LINK.findall(p.read_text())) for p in CEX.glob("[0-9]*/后端实现.md")}
+    flows = set()
     requirements = set()
     introductions = {}
     for path in topics:
         content = path.read_text()
         check(CHART.search(content), path, "主题缺少业务流程图")
         check_requirement(path, content, requirements)
+        flow = content.partition("## 业务实现流程\n")[2].split("\n## ")[0]
+        steps = tuple(re.findall(r"^\d+\. (.+)$", flow, re.M))
+        check(len(steps) >= 3 and steps not in flows, path, "业务实现步骤不足或重复")
+        flows.add(steps)
+        check("**联调核对项**" in flow, path, "缺少联调依据")
+        group_name = path.parent.name.split("-", 1)[1].lower()
+        check("../后端实现.md#" + group_name + ")" in flow, path, "缺少对应后端章节")
+        backend = path.parents[1] / "后端实现.md"
+        backlink = path.relative_to(backend.parent).as_posix().replace(" ", "%20") + "#业务实现流程"
+        check(backlink in backend_links.get(backend, set()), path, "后端章节未链接回主题流程")
+        if "### 联调演练 · " in content:
+            check(path in graph.get(CEX / "后端实现.md", set()), path, "联调演练未加入总览")
         intro = re.search(r"^# [^\n]+\n\n([^\n]+)", content, re.M)
         if not intro or intro[1].startswith(("#", "**", "[")):
             check(False, path, "缺少独立业务介绍")
