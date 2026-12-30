@@ -167,7 +167,7 @@ function results(){
  const q=input.value.toLowerCase().trim()
  const terms=q.split(/\s+/)
  const matches=keys.filter(k=>{
-  const text=(k+' '+docs[k].title+' '+docs[k].id).toLowerCase()
+  const text=([k,docs[k].title,docs[k].id,docs[k].code,docs[k].operation].join(' ')).toLowerCase()
   return terms.every(t=>text.includes(t))
  }).sort((a,b)=>Number(b.startsWith(current.id+'/'))-Number(a.startsWith(current.id+'/')))
  $('#lookup section').innerHTML=matches.slice(0,80).map(k=>row(k,((docs[k].id||k.split('/')[0].toUpperCase())+'  '+docs[k].title).trim(),'file-text')).join('')||'<p>未找到相关文档</p>'

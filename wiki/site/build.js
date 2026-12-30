@@ -22,7 +22,9 @@ for(const p of paths){
     allowedAttributes:{a:['href'],code:['class']},
     allowedSchemes:['https','http']
   })
-  docs[p]={title,id,html}
+  const code=source.match(/^\| [^|]+ \| `([A-Z_]+)` · /m)?.[1]
+  const operation=source.match(/^\*\*参考操作\*\*　`([^`]+)`/m)?.[1]
+  docs[p]={title,id,html,code,operation}
 }
 const icons={}
 for(const name of read('site/icons.txt').trim().split(/\s+/)){

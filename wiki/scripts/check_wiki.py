@@ -280,6 +280,8 @@ if __name__ == "__main__":
             groups += more_groups
             topics += more_topics
     check_examples()
+    from check_dex import check_dex
+    check_dex()
     if ERRORS:
         raise SystemExit("\n".join(ERRORS))
     print(f"通过，{len(paths)} 份文档，{groups} 个子模块，{topics} 个主题，"
