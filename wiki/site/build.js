@@ -1,3 +1,4 @@
+import {metadata,writePages} from './seo.js'
 import fs from 'node:fs'
 import {createHash} from 'node:crypto'
 import {marked} from 'marked'
@@ -41,7 +42,11 @@ fs.mkdirSync('dist',{recursive:true})
 for(const name of ['replay.js','swap.js','app.js','style.css','art.svg']){
   fs.copyFileSync('site/'+name,'dist/'+name)
 }
-fs.writeFileSync('dist/data.js','const catalog='+JSON.stringify(catalog)+', docs='+JSON.stringify(docs)+', icons='+JSON.stringify(icons))
+const pages=metadata(docs,catalog)
+fs.cpSync('site/brand','dist/brand',{recursive:true})
+fs.copyFileSync('site/brand/favicon.ico','dist/favicon.ico')
+fs.copyFileSync('site/site.webmanifest','dist/site.webmanifest')
+fs.writeFileSync('dist/data.js','const pages='+JSON.stringify(pages)+', catalog='+JSON.stringify(catalog)+', docs='+JSON.stringify(docs)+', icons='+JSON.stringify(icons))
 fs.copyFileSync('node_modules/mermaid/dist/mermaid.min.js','dist/mermaid.js')
 fs.writeFileSync('dist/.nojekyll','')
 fs.writeFileSync('dist/licenses.txt',['lucide-static','mermaid'].map(n=>read('node_modules/'+n+'/LICENSE')).join('\n'))
@@ -52,4 +57,4 @@ const html=read('site/index.html').replace(/(src|href)="([a-z]+\.(?:js|css))"/g,
   const version=createHash('sha256').update(read('dist/'+file)).digest('hex').slice(0,12)
   return attr+'="'+file+'?v='+version+'"'
 })
-fs.writeFileSync('dist/index.html',html)
+writePages(html,pages,docs,catalog)

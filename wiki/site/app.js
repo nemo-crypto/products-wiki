@@ -3,7 +3,44 @@ const nav=$('nav'),view=$('#view'),search=$('#lookup'),chart=$('#chart')
 const icon=n=>icons[n].replace('<svg','<svg aria-hidden="true"')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const keys=Object.keys(docs)
-const link=k=>'#'+encodeURIComponent(k)
+const local=location.protocol==='file:'
+const byFile=new Map(Object.entries(pages).map(([key,page])=>[page.file,key]))
+const link=target=>{
+ if(local)return '#'+encodeURIComponent(target)
+ const [key,anchor]=target.split('#')
+ const file=key?pages[key]?.file:'./'
+ return file?file+(anchor?'#'+encodeURIComponent(anchor):''):'#'+encodeURIComponent(target)
+}
+function readRoute(){
+ const file=location.pathname.split('/').at(-1)||'index.html'
+ const key=byFile.get(file)||''
+ let hash
+ try{hash=decodeURIComponent(location.hash.slice(1))}catch{return [key]}
+ const [legacy,anchor]=hash.split('#')
+ if(hash&&Object.hasOwn(pages,legacy)){
+  if(!local)history.replaceState(null,'',link(hash))
+  return [legacy,anchor]
+ }
+ return [key,hash]
+}
+function syncHead(key){
+ const page=pages[key]
+ const article=Object.hasOwn(docs,key)
+ document.title=page.title
+ document.querySelector('link[rel=canonical]').href=page.url
+ for(const [field,value] of Object.entries({title:page.title,description:page.description,image:page.image})){
+  document.querySelector('meta[property="og:'+field+'"]').content=value
+  document.querySelector('meta[name="twitter:'+field+'"]').content=value
+ }
+ document.querySelector('meta[name=description]').content=page.description
+ document.querySelector('meta[property="og:url"]').content=page.url
+ document.querySelector('meta[property="og:type"]').content=article?'article':'website'
+ const schema=document.querySelector('script[type="application/ld+json"]')
+ const data=JSON.parse(schema.textContent)
+ Object.assign(data,{'@type':article?'TechArticle':'CollectionPage',name:page.title,headline:page.title,
+   description:page.description,url:page.url,image:page.image})
+ schema.textContent=JSON.stringify(data).replaceAll('<','\\u003c')
+}
 const folder=k=>k.slice(0,k.lastIndexOf('/')+1)
 const row=(k,label,sym)=>'<a href="'+link(k)+'">'+(sym?icon(sym):'')+esc(label??docs[k].title)+'</a>'
 const spotBackend='cex/08-现货与订单执行/后端实现.md'
@@ -124,14 +161,14 @@ function drawCharts(){
 let observer
 function show(){
  observer?.disconnect()
- let [k,anchor]=decodeURIComponent(location.hash.slice(1)).split('#')
+ let [k,anchor]=readRoute()
  const landing=domains.find(d=>k===d.id)
  if(!Object.hasOwn(docs,k))k=''
  const domain=landing||domains.find(d=>k.startsWith(d.id+'/'))||domains[0]
  switchDomain(domain)
  document.body.classList.remove('drawer')
  const title=k?docs[k].title:landing?.name||'知识库首页'
- document.title=title+' · Product Wiki'
+ syncHead(landing?.id||k)
  $('#crumb').innerHTML=(k?'<a href="'+link(domain.id)+'">'+domain.id.toUpperCase()+'</a> / ':'')+esc(title)
  nav.querySelector('[aria-current]')?.removeAttribute('aria-current')
  const active=nav.querySelector('a[href="'+CSS.escape(link(landing?.id||k))+'"]')
@@ -208,5 +245,22 @@ $('#share').onclick=async()=>{
  catch{$('#toast').textContent='请复制浏览器地址栏链接'}
  setTimeout(()=>$('#toast').textContent='',2000)
 }
-window.onhashchange=show
+if(local){
+ $('.brand').href='#'
+ window.onhashchange=show
+}else{
+ document.addEventListener('click',event=>{
+  const a=event.target.closest('a[href]')
+  if(!a||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.altKey||event.shiftKey||a.target||a.hasAttribute('download'))return
+  const url=new URL(a.href)
+  const root=new URL('./',location.href)
+  if(url.origin!==root.origin||!url.pathname.startsWith(root.pathname))return
+  const file=url.pathname.slice(root.pathname.length)||'index.html'
+  if(!byFile.has(file))return
+  event.preventDefault()
+  if(url.href!==location.href)history.pushState(null,'',url)
+  show()
+ })
+ window.onpopstate=show
+}
 show()

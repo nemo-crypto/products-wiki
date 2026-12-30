@@ -19,3 +19,9 @@ https://nemo-crypto.github.io/products-wiki/
 2. 创建 bridge/README.md，在 wiki/README.md 添加入口。建立 bridge/01-模块/README.md、后端实现.md、01-子模块/README.md 和 01-主题.md。每级概览都要链接到下级。主题首行用一级标题，独立一行写 **BRIDGE-01-01-01**，编号与目录一致。
 3. 每个主题写操作与权限、业务实现流程、边界验收与 Mermaid 流程图。模块后端页注明数据来源、执行者、关联字段和恢复策略。业务树如启用须收录所有主题。
 4. 运行上方检查和构建。首页自动生成业务域卡片、快捷入口、目录和统计，#bridge 为域首页。检查直接打开主题、按编号搜索、切换业务域、刷新和浏览器返回。保留已上线文件路径以兼容分享链接。
+
+搜索与分享
+运行 npm run build 后会自动检查静态页面、站点地图、标题摘要、分享图片和站内文件链接。
+发布后可向搜索引擎提交 https://nemo-crypto.github.io/products-wiki/sitemap.xml 。
+文档分享使用独立 HTML 地址，原有井号链接在启用 JavaScript 时仍可打开。
+迁移站点时同步修改 site/seo.js 和 scripts/check_seo.js 中的部署地址。

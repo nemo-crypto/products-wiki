@@ -124,7 +124,7 @@ wiki/
 
 ## 维护与核验
 
-[未核实规则与复现步骤](cex/产品对照/待核验清单.md) · [本地检查脚本](scripts/check_wiki.py)
+[未核实规则与复现步骤](cex/产品对照/待核验清单.md) · [本地检查脚本](https://github.com/nemo-crypto/products-wiki/blob/main/wiki/scripts/check_wiki.py)
 
 在 wiki 目录运行 `python3 scripts/check_wiki.py`，检查文档导航、主题与用例、流程可达性和核心算例。脚本不联网，不检查外部地址在线状态或完整 Mermaid 语法。
 
