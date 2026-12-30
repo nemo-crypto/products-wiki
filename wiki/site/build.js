@@ -28,7 +28,7 @@ for(const name of read('site/icons.txt').trim().split(/\s+/)){
     read('node_modules/lucide-static/icons/'+name+'.svg').indexOf('<svg'))
 }
 fs.mkdirSync('dist',{recursive:true})
-for(const name of ['index.html','app.js','style.css','art.svg']){
+for(const name of ['index.html','replay.js','app.js','style.css','art.svg']){
   fs.copyFileSync('site/'+name,'dist/'+name)
 }
 fs.writeFileSync('dist/data.js','const docs='+JSON.stringify(docs)+', icons='+JSON.stringify(icons))

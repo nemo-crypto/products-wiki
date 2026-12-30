@@ -8,7 +8,8 @@ const symbols='user-round shield-check scan-face wallet coins banknote chart-can
 const link=k=>'#'+encodeURIComponent(k)
 const folder=k=>k.slice(0,k.lastIndexOf('/')+1)
 const row=(k,label,sym)=>'<a href="'+link(k)+'">'+(sym?icon(sym):'')+esc(label??docs[k].title)+'</a>'
-const shortcuts=[['cex/跨步骤业务联调.md','业务联调','git-fork'],['cex/后端实现.md','后端实现','workflow'],['cex/业务树.md','业务全景','list-tree'],['cex/场景导航.md','场景导航','route'],['cex/产品对照/README.md','产品对照','layers'],['cex/计算口径与复算.md','计算口径','calculator']]
+const spotBackend='cex/08-现货与订单执行/后端实现.md'
+const shortcuts=[[spotBackend+'#逐笔回放--撤单途中又成交一笔','撤单回放','calculator'],['cex/跨步骤业务联调.md','业务联调','git-fork'],['cex/后端实现.md','后端实现','workflow'],['cex/业务树.md','业务全景','list-tree'],['cex/场景导航.md','场景导航','route'],['cex/产品对照/README.md','产品对照','layers'],['cex/计算口径与复算.md','计算口径','calculator']]
 const groups=m=>keys.filter(k=>k.startsWith(folder(m))&&k!==m&&k.endsWith('/README.md'))
 function branch(k,children,symbol){
   return '<details><summary>'+(symbol?icon(symbol):'')+esc(docs[k].title)+icon('chevron-right')+'</summary><div>'+row(k,'概览')+children+'</div></details>'
@@ -127,6 +128,10 @@ function show(){
   const box=document.createElement('div')
   box.className='scroll';t.replaceWith(box);box.append(t)
  })
+ if(k===spotBackend){
+  const heading=[...view.querySelectorAll('h2')].find(h=>h.textContent.startsWith('逐笔回放'))
+  if(heading) mountReplay(heading)
+ }
  observer=drawCharts()
  window.scrollTo(0,0)
  if(anchor){
