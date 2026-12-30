@@ -126,3 +126,30 @@ figure>svg{max-height:680px}
 .replay button:last-child{background:var(--accent);color:var(--bg)}
 .replay button:disabled{opacity:.45;cursor:default}
 @media(max-width:560px){.replay{padding:10px}.replay dl{grid-template-columns:1fr 1fr}.replay button{padding:0 7px}}
+
+/* 业务域独立于模块目录，新增域时自动换行 */
+.switcher,.domains{display:grid;gap:12px}
+.switcher{grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px}
+.switcher a{justify-content:center;gap:7px;border:1px solid var(--line);font-weight:650}
+.switcher .chosen{background:var(--selected);color:var(--accent);border-color:var(--accent)}
+.domains{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));margin:18px 0 24px}
+.domains a{border-radius:15px;padding:20px;background:var(--card);border:1px solid var(--line)}
+.domains a[aria-current],.domains a:hover{border-color:var(--accent);background:var(--selected)}
+.domains strong{display:flex;align-items:center;gap:10px;font-size:18px}
+.domains svg,.domains [aria-current] strong{color:var(--accent)}
+.domains p,.domains span{font-size:14px;color:var(--muted)}
+.domains p{margin:8px 0 10px}
+.domains span{font-variant-numeric:tabular-nums}
+@media(max-width:620px){
+ .domains{gap:9px;margin:12px 0}
+ .domains a{padding:12px 14px}
+ .domains p{display:none}
+ .domains span{font-size:12px}
+ .domains strong{font-size:16px}
+ .heading h2{font-size:18px}
+}
+.amounts{display:grid;grid-template-columns:repeat(auto-fit,minmax(124px,1fr));gap:12px}
+.amounts input{display:block;width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px;font:16px monospace}
+.swap output{display:block;margin:15px 0}
+.swap dd{overflow-wrap:anywhere;min-width:0}
+.swap dl div{min-width:0}

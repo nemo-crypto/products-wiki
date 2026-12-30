@@ -4,7 +4,7 @@ https://nemo-crypto.github.io/products-wiki/
 在公开仓库 nemo-crypto/products-wiki 的 wiki 目录维护文档与阅读器。
 推送到 main 的 wiki 或工作流变更会触发 GitHub Actions 构建并部署 wiki/dist。
 也可在 Actions 中选择 Publish knowledge base，手动运行 main 分支。
-站点包含 wiki/README.md、wiki/cex 和 wiki/templates 下的 Markdown。
+站点包含 wiki/README.md、domains.json 所列业务域和 wiki/templates 下的 Markdown。
 不要提交敏感信息。
 
 本地预览使用 Node.js 24 和 Python 3，从仓库根目录执行
@@ -13,3 +13,9 @@ https://nemo-crypto.github.io/products-wiki/
   npm ci --ignore-scripts
   npm run build
   python3 -m http.server 8743 --bind 127.0.0.1 --directory dist
+
+新增业务域（以 bridge 为例）
+1. 在 wiki/domains.json 增加键 bridge，填写 name、description、icon。图标取自 site/icons.txt。icons 数组为可选的模块图标，缺省使用 layers。links 数组每项是 [域内相对文档路径, 菜单名, 图标]。
+2. 创建 bridge/README.md，在 wiki/README.md 添加入口。建立 bridge/01-模块/README.md、后端实现.md、01-子模块/README.md 和 01-主题.md。每级概览都要链接到下级。主题首行用一级标题，独立一行写 **BRIDGE-01-01-01**，编号与目录一致。
+3. 每个主题写操作与权限、业务实现流程、边界验收与 Mermaid 流程图。模块后端页注明数据来源、执行者、关联字段和恢复策略。业务树如启用须收录所有主题。
+4. 运行上方检查和构建。首页自动生成业务域卡片、快捷入口、目录和统计，#bridge 为域首页。检查直接打开主题、按编号搜索、切换业务域、刷新和浏览器返回。保留已上线文件路径以兼容分享链接。

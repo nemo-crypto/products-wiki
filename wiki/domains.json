@@ -1,0 +1,121 @@
+{
+  "cex": {
+    "name": "中心化交易所",
+    "description": "账户与托管、订单撮合、保证金、结算与运营",
+    "icon": "building-2",
+    "icons": [
+      "user-round",
+      "shield-check",
+      "scan-face",
+      "wallet",
+      "coins",
+      "banknote",
+      "chart-candlestick",
+      "chart-no-axes-combined",
+      "scale",
+      "trending-up",
+      "chart-pie",
+      "copy-plus",
+      "landmark",
+      "gift",
+      "building-2",
+      "shield-alert",
+      "blocks",
+      "headphones",
+      "settings",
+      "monitor-smartphone",
+      "network",
+      "globe",
+      "code-xml"
+    ],
+    "links": [
+      [
+        "08-现货与订单执行/后端实现.md#逐笔回放--撤单途中又成交一笔",
+        "撤单回放",
+        "calculator"
+      ],
+      [
+        "跨步骤业务联调.md",
+        "业务联调",
+        "git-fork"
+      ],
+      [
+        "后端实现.md",
+        "后端实现",
+        "workflow"
+      ],
+      [
+        "业务树.md",
+        "业务全景",
+        "list-tree"
+      ],
+      [
+        "场景导航.md",
+        "场景导航",
+        "route"
+      ],
+      [
+        "产品对照/README.md",
+        "产品对照",
+        "layers"
+      ],
+      [
+        "计算口径与复算.md",
+        "计算口径",
+        "calculator"
+      ]
+    ]
+  },
+  "dex": {
+    "name": "去中心化交易所",
+    "description": "钱包与签名、路由兑换、流动性、永续与链上结算",
+    "icon": "git-fork",
+    "icons": [
+      "wallet",
+      "shield-check",
+      "coins",
+      "route",
+      "chart-candlestick",
+      "workflow",
+      "layers",
+      "copy-plus",
+      "list-tree",
+      "chart-no-axes-combined",
+      "scale",
+      "landmark",
+      "gift",
+      "network",
+      "settings",
+      "monitor-smartphone",
+      "code-xml",
+      "chart-pie"
+    ],
+    "links": [
+      [
+        "业务树.md",
+        "业务全景",
+        "list-tree"
+      ],
+      [
+        "场景导航.md",
+        "跨模块联调",
+        "route"
+      ],
+      [
+        "计算口径与复算.md",
+        "计算口径",
+        "calculator"
+      ],
+      [
+        "后端实现.md",
+        "后端实现",
+        "workflow"
+      ],
+      [
+        "协议对照.md",
+        "协议对照",
+        "layers"
+      ]
+    ]
+  }
+}

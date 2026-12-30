@@ -3,27 +3,46 @@ const nav=$('nav'),view=$('#view'),search=$('#lookup'),chart=$('#chart')
 const icon=n=>icons[n].replace('<svg','<svg aria-hidden="true"')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const keys=Object.keys(docs)
-const modules=keys.filter(k=>/^cex\/\d[^/]+\/README.md$/.test(k))
-const symbols='user-round shield-check scan-face wallet coins banknote chart-candlestick chart-no-axes-combined scale trending-up chart-pie copy-plus landmark gift building-2 shield-alert blocks headphones settings monitor-smartphone network globe code-xml'.split(' ')
 const link=k=>'#'+encodeURIComponent(k)
 const folder=k=>k.slice(0,k.lastIndexOf('/')+1)
 const row=(k,label,sym)=>'<a href="'+link(k)+'">'+(sym?icon(sym):'')+esc(label??docs[k].title)+'</a>'
 const spotBackend='cex/08-现货与订单执行/后端实现.md'
-const shortcuts=[[spotBackend+'#逐笔回放--撤单途中又成交一笔','撤单回放','calculator'],['cex/跨步骤业务联调.md','业务联调','git-fork'],['cex/后端实现.md','后端实现','workflow'],['cex/业务树.md','业务全景','list-tree'],['cex/场景导航.md','场景导航','route'],['cex/产品对照/README.md','产品对照','layers'],['cex/计算口径与复算.md','计算口径','calculator']]
 const groups=m=>keys.filter(k=>k.startsWith(folder(m))&&k!==m&&k.endsWith('/README.md'))
 function branch(k,children,symbol){
   return '<details><summary>'+(symbol?icon(symbol):'')+esc(docs[k].title)+icon('chevron-right')+'</summary><div>'+row(k,'概览')+children+'</div></details>'
 }
-nav.innerHTML=row('','知识库首页','house')+'<h4>快捷访问</h4>'+shortcuts.map(a=>row(...a)).join('')+
- '<h4>业务模块 <span>'+modules.length+'</span></h4>'+modules.map((m,i)=>branch(m,row(folder(m)+'后端实现.md','后端实现','workflow')+groups(m).map(g=>branch(g,keys.filter(k=>k!==g&&folder(k)===folder(g)).map(k=>row(k)).join(''))).join(''),symbols[i])).join('')+
- '<h4>更多资料</h4>'+keys.filter(k=>!/^cex\/\d/.test(k)&&!shortcuts.some(a=>a[0]===k)).map(k=>row(k,undefined,'file-text')).join('')
-function home(){
- const topics=keys.filter(k=>docs[k].id && !k.endsWith('/README.md'))
- return '<div class="hero"><small><i></i> CEX &nbsp; / &nbsp; PRODUCT WIKI</small><h1>交易所产品知识库</h1><p>从产品需求到后端实现，查阅业务规则、处理流程与验收场景。</p><div class="stats">'+
- [[modules.length,'业务模块'],[modules.flatMap(groups).length,'子模块'],[topics.length,'业务主题']].map(([n,t])=>'<b>'+n+'<span>'+t+'</span></b>').join('')+'</div></div>'+
- '<div class="heading"><h2>业务模块</h2>'+row('cex/README.md','查看总览','arrow-up-right')+'</div><div class="cards">'+modules.map((m,i)=>{
+const domains=Object.entries(catalog).map(([id,meta])=>{
+ const paths=keys.filter(k=>k.startsWith(id+'/'))
+ const modules=paths.filter(k=>/^[^/]+\/\d[^/]+\/README\.md$/.test(k))
+ const topics=paths.filter(k=>docs[k].id&&!k.endsWith('/README.md'))
+ const shortcuts=(meta.links||[]).map(([path,...args])=>[id+'/'+path,...args])
+ return {...meta,id,paths,modules,topics,shortcuts,groupCount:modules.flatMap(groups).length}
+})
+let current
+function switchDomain(domain){
+ if(current===domain)return
+ current=domain
+ const {id,modules,shortcuts,paths,icons=[]}=domain
+ const extra=paths.filter(k=>!/^\d/.test(k.slice(id.length+1))&&!shortcuts.some(a=>a[0]===k))
+ nav.innerHTML=row('','知识库首页','house')+
+  '<h4>业务域</h4><div class="switcher">'+domains.map(d=>row(d.id,d.id.toUpperCase(),d.icon)).join('')+'</div>'+
+  '<h4>'+esc(domain.name)+'</h4>'+shortcuts.map(a=>row(...a)).join('')+
+  '<h4>业务模块 <span>'+modules.length+'</span></h4>'+modules.map((m,i)=>{
+   const backend=folder(m)+'后端实现.md'
+   const children=groups(m).map(g=>branch(g,paths.filter(k=>k!==g&&folder(k)===folder(g)).map(k=>row(k)).join(''))).join('')
+   return branch(m,(docs[backend]?row(backend,'后端实现','workflow'):'')+children,icons[i]||'layers')
+  }).join('')+
+  '<h4>更多资料</h4>'+extra.concat(keys.filter(k=>k==='README.md'||k.startsWith('templates/'))).map(k=>row(k,undefined,'file-text')).join('')
+ nav.querySelector('.switcher a[href="'+link(id)+'"]').classList.add('chosen')
+ nav.scrollTop=0
+}
+function home(domain){
+ const {id,modules,topics,groupCount,icons=[]}=domain
+ return '<div class="hero"><small><i></i> PRODUCT WIKI　 /　 '+domains.length+' 个业务域</small><h1>产品业务知识库</h1><p>选择业务域，查阅产品规则、后端流程与验收用例。</p></div>'+
+ '<div class="domains">'+domains.map(d=>'<a href="'+link(d.id)+'" '+(d===domain?'aria-current="true"':'')+'><strong>'+icon(d.icon)+d.id.toUpperCase()+'　'+esc(d.name)+'</strong><p>'+esc(d.description)+'</p><span>'+d.modules.length+' 个模块　'+d.groupCount+' 个子模块　'+d.topics.length+' 个主题</span></a>').join('')+'</div>'+
+ '<div class="heading"><h2>'+id.toUpperCase()+' · 业务模块</h2>'+row(id+'/README.md','查看总览','arrow-up-right')+'</div><div class="cards">'+modules.map((m,i)=>{
  const children=groups(m)
- return '<a href="'+link(m)+'"><div class="symbol">'+icon(symbols[i])+'</div>'+icon('arrow-up-right')+'<h3>'+esc(docs[m].title)+'</h3><p>'+children.slice(0,3).map(g=>esc(docs[g].title)).join(' · ')+'</p><footer>'+children.length+' 个子模块　/　'+topics.filter(k=>k.startsWith(folder(m))).length+' 篇文档</footer></a>'
+ return '<a href="'+link(m)+'"><div class="symbol">'+icon(icons[i]||'layers')+'</div>'+icon('arrow-up-right')+'<h3>'+esc(docs[m].title)+'</h3><p>'+children.slice(0,3).map(g=>esc(docs[g].title)).join(' · ')+'</p><footer>'+children.length+' 个子模块　/　'+topics.filter(k=>k.startsWith(folder(m))).length+' 篇文档</footer></a>'
  }).join('')+'</div>'
 }
 let engine,serial=0
@@ -106,19 +125,22 @@ let observer
 function show(){
  observer?.disconnect()
  let [k,anchor]=decodeURIComponent(location.hash.slice(1)).split('#')
+ const landing=domains.find(d=>k===d.id)
  if(!Object.hasOwn(docs,k))k=''
+ const domain=landing||domains.find(d=>k.startsWith(d.id+'/'))||domains[0]
+ switchDomain(domain)
  document.body.classList.remove('drawer')
- const title=k?docs[k].title:'知识库首页'
+ const title=k?docs[k].title:landing?.name||'知识库首页'
  document.title=title+' · Product Wiki'
- $('#crumb').innerHTML=(k?'<a href="#">首页</a> / ':'')+esc(title)
+ $('#crumb').innerHTML=(k?'<a href="'+link(domain.id)+'">'+domain.id.toUpperCase()+'</a> / ':'')+esc(title)
  nav.querySelector('[aria-current]')?.removeAttribute('aria-current')
- const active=nav.querySelector('a[href="'+CSS.escape(link(k))+'"]')
+ const active=nav.querySelector('a[href="'+CSS.escape(link(landing?.id||k))+'"]')
  if(active){
   active.setAttribute('aria-current','page')
   for(let d=active.closest('details');d;d=d.parentElement.closest('details'))d.open=true
   if(active.offsetTop<nav.scrollTop||active.offsetTop>nav.scrollTop+nav.clientHeight-50)nav.scrollTop=active.offsetTop-120
  }
- view.innerHTML=k?'<article>'+docs[k].html+'</article>':home()
+ view.innerHTML=k?'<article>'+docs[k].html+'</article>':home(domain)
  for(const a of view.querySelectorAll('article a[href]')){
   const url=new URL(a.getAttribute('href'),'https://wiki.local/'+k)
   if(url.origin!=='https://wiki.local'){a.target='_blank';a.rel='noopener';continue}
@@ -132,6 +154,7 @@ function show(){
   const heading=[...view.querySelectorAll('h2')].find(h=>h.textContent.startsWith('逐笔回放'))
   if(heading) mountReplay(heading)
  }
+ if(k==='dex/计算口径与复算.md'&&view.querySelector('article h2')) mountQuote(view.querySelector('article h2'))
  observer=drawCharts()
  window.scrollTo(0,0)
  if(anchor){
@@ -139,11 +162,15 @@ function show(){
   Array.from(view.querySelectorAll('h2,h3,h4')).find(h=>slug(h.textContent)===slug(anchor))?.scrollIntoView()
  }
 }
-const input=$('input')
+const input=$('#lookup input')
 function results(){
  const q=input.value.toLowerCase().trim()
- const matches=keys.filter(k=>(k+' '+docs[k].title+' '+docs[k].id).toLowerCase().includes(q))
- $('#lookup section').innerHTML=matches.slice(0,80).map(k=>row(k,(docs[k].id+'  '+docs[k].title).trim(),'file-text')).join('')||'<p>未找到相关文档</p>'
+ const terms=q.split(/\s+/)
+ const matches=keys.filter(k=>{
+  const text=(k+' '+docs[k].title+' '+docs[k].id).toLowerCase()
+  return terms.every(t=>text.includes(t))
+ }).sort((a,b)=>Number(b.startsWith(current.id+'/'))-Number(a.startsWith(current.id+'/')))
+ $('#lookup section').innerHTML=matches.slice(0,80).map(k=>row(k,((docs[k].id||k.split('/')[0].toUpperCase())+'  '+docs[k].title).trim(),'file-text')).join('')||'<p>未找到相关文档</p>'
 }
 function openSearch(){input.value='';results();search.showModal();input.focus()}
 input.oninput=results

@@ -1,4 +1,10 @@
-# Products Wiki · 交易所产品知识库
+# Products Wiki · 产品业务知识库
+
+[在线阅读](https://nemo-crypto.github.io/products-wiki/) · [DEX 兑换试算](https://nemo-crypto.github.io/products-wiki/#dex/计算口径与复算.md) · [在线切换 DEX](https://nemo-crypto.github.io/products-wiki/#dex) · [DEX 业务树](wiki/dex/业务树.md) · [后端服务](wiki/dex/后端实现.md) · [跨模块联调](wiki/dex/场景导航.md) · [公式复算](wiki/dex/计算口径与复算.md) · [协议资料](wiki/dex/协议对照.md)
+
+DEX 收录 18 个模块、36 个子模块、72 个主题，覆盖 EVM 与 Solana 交易、AMM、订单簿、意图、流动性、永续、治理和数据对账。
+
+## CEX 中心化交易所
 
 [撤单回放 · 对比三种成交与撤单顺序](wiki/cex/08-现货与订单执行/后端实现.md#逐笔回放--撤单途中又成交一笔) · 在线阅读器左侧选择「撤单回放」可逐步核对余额。
 
@@ -10,7 +16,7 @@
 
 从用户注册、身份认证到交易、清算和资金结算，按业务场景查阅产品需求、角色权限、计算规则和验收用例。目前收录中心化交易所的 **23 个模块、140 个子模块、617 个业务主题**。
 
-[![知识库首页与可折叠业务目录](.github/wiki-preview.png)](https://nemo-crypto.github.io/products-wiki/)
+[![业务域切换与 DEX 模块目录](.github/wiki-preview.png)](https://nemo-crypto.github.io/products-wiki/)
 
 ## 按业务流程联调
 
@@ -36,4 +42,4 @@
 
 文档中的流程和算例供产品评审使用。实际费率、地区限制和生效条件请以对应平台的最新规则为准。
 
-在 [wiki/cex](wiki/cex/) 维护业务文档，在 [wiki/site](wiki/site/) 维护阅读器。提交至 `main` 的知识库变更会触发 [GitHub Actions](https://github.com/nemo-crypto/products-wiki/actions/workflows/wiki-pages.yml) 校验、构建并发布到 GitHub Pages。
+在 [CEX](wiki/cex/) 和 [DEX](wiki/dex/) 维护业务文档，新增业务域见[接入说明](wiki/site/DEPLOY.txt)，在 [wiki/site](wiki/site/) 维护阅读器。提交至 `main` 的知识库变更会触发 [GitHub Actions](https://github.com/nemo-crypto/products-wiki/actions/workflows/wiki-pages.yml) 校验、构建并发布到 GitHub Pages。

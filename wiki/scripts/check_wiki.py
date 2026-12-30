@@ -1,4 +1,5 @@
 """运行 python3 scripts/check_wiki.py。只读检查，不访问外网。"""
+import json
 import re
 from decimal import Decimal
 from pathlib import Path
@@ -239,12 +240,45 @@ def check_examples():
     check(str((8 * net_ratio).normalize()) in text and 10 * net_ratio == 4, guide, "返佣净额异常")
 
 
+def check_domain(name, graph):
+    root = ROOT / name
+    index = root / "README.md"
+    tree = root / "业务树.md"
+    modules = sorted(root.glob("[0-9]*/README.md"))
+    groups = sorted(root.glob("[0-9]*/*/README.md"))
+    topics = sorted(root.glob("[0-9]*/*/[0-9]*.md"))
+    check(bool(modules and groups and topics), index, "业务目录不完整")
+    for page in modules + groups + topics:
+        parent = page.parent.parent if page.name == "README.md" else page.parent
+        check(page in graph.get(parent / "README.md", set()), page, "上级目录缺少入口")
+    for module in modules:
+        check(module.with_name("后端实现.md") in graph.get(module, set()), module, "缺少后端入口")
+    seen = set()
+    for topic in topics:
+        number = "-".join([name.upper()] + [part.split("-")[0] for part in topic.relative_to(root).parts])
+        text = topic.read_text()
+        ids = re.findall(r"^\*\*([A-Z0-9]+-\d{2}-\d{2}-\d{2})\*\*", text, re.M)
+        check(ids == [number] and number not in seen, topic, "主题编号不匹配或重复")
+        seen.add(number)
+        if tree.exists():
+            check(topic in graph.get(tree, set()), topic, "业务树缺少主题")
+        check(CHART.search(text), topic, "主题缺少流程图")
+        for title in ("操作与权限", "业务实现流程", "边界验收"):
+            check(f"## {title}" in text, topic, "缺少 " + title)
+    return len(groups), len(topics)
+
+
 if __name__ == "__main__":
     paths = {p for p in ROOT.rglob("*.md") if not any(
         part.startswith(".") or part == "node_modules" for part in p.relative_to(ROOT).parts
     )}
     graph, urls, charts = inspect(paths)
     groups, topics = check_structure(graph)
+    for name in json.loads((ROOT / "domains.json").read_text()):
+        if name != "cex":
+            more_groups, more_topics = check_domain(name, graph)
+            groups += more_groups
+            topics += more_topics
     check_examples()
     if ERRORS:
         raise SystemExit("\n".join(ERRORS))
